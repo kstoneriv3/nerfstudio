@@ -139,6 +139,14 @@ class ViewerConfig(PrintableConfig):
     max_num_display_images: int = 512
     """Maximum number of training images to display in the viewer, to avoid lag. This does not change which images are
     actually used in training/evaluation. If -1, display all."""
+    camera_display_modulus: Optional[int] = None
+    """If set, display cameras where (index_group % camera_display_modulus) == camera_display_modulus_offset."""
+    camera_display_modulus_offset: int = 0
+    """Offset to use when filtering camera indices by modulus."""
+    camera_display_group_size: int = 1
+    """Group size for modulus filtering; index_group = index // camera_display_group_size."""
+    camera_display_max_groups: Optional[int] = None
+    """If set with group filtering, limits the number of camera groups displayed."""
     quit_on_train_completion: bool = False
     """Whether to kill the training job when it has completed. Note this will stop rendering in the viewer."""
     image_format: Literal["jpeg", "png"] = "jpeg"

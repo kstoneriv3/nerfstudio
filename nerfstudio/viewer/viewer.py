@@ -414,12 +414,44 @@ class Viewer:
         Returns:
             List of indices from [0, total_num-1].
         """
+        indices = list(range(total_num))
+        group_size = max(1, self.config.camera_display_group_size)
+        if self.config.camera_display_modulus is not None:
+            modulus = self.config.camera_display_modulus
+            offset = self.config.camera_display_modulus_offset % modulus
+            indices = [
+                idx
+                for idx in indices
+                if (idx // group_size) % modulus == offset
+            ]
+        if self.config.camera_display_max_groups is not None:
+            max_groups = max(0, self.config.camera_display_max_groups)
+            if max_groups == 0:
+                return []
+            group_indices = sorted({idx // group_size for idx in indices})
+            if max_groups < len(group_indices):
+                picked_groups: list[int] = []
+                total_groups = len(group_indices)
+                for i in range(max_groups):
+                    start = int(np.floor(i * total_groups / max_groups))
+                    end = int(np.floor((i + 1) * total_groups / max_groups))
+                    center = min(max(start, (start + end) // 2), total_groups - 1)
+                    picked_groups.append(group_indices[center])
+                group_indices = sorted(set(picked_groups))
+            indices = [
+                idx for idx in indices if (idx // group_size) in group_indices
+            ]
         if self.config.max_num_display_images < 0:
-            num_display_images = total_num
+            num_display_images = len(indices)
         else:
-            num_display_images = min(self.config.max_num_display_images, total_num)
+            num_display_images = min(self.config.max_num_display_images, len(indices))
+        if num_display_images == 0:
+            return []
+        if num_display_images == len(indices):
+            return indices
         # draw indices, roughly evenly spaced
-        return np.linspace(0, total_num - 1, num_display_images, dtype=np.int32).tolist()
+        picked = np.linspace(0, len(indices) - 1, num_display_images, dtype=np.int32)
+        return [indices[i] for i in picked.tolist()]
 
     def init_scene(
         self,
