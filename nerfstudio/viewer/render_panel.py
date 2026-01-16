@@ -30,6 +30,7 @@ import viser
 import viser.transforms as tf
 from scipy import interpolate
 
+from nerfstudio.utils.rich_utils import CONSOLE
 from nerfstudio.viewer.control_panel import ControlPanel
 
 
@@ -366,7 +367,9 @@ class CameraPath:
         points_array = self._position_spline.evaluate(
             self.spline_t_from_t_sec(np.linspace(0, transition_times_cumsum[-1], num_frames))
         )
-        colors_array = np.array([colorsys.hls_to_rgb(h, 0.5, 1.0) for h in np.linspace(0.0, 1.0, len(points_array))])
+        colors_array = np.array(
+            [colorsys.hls_to_rgb(float(h), 0.5, 1.0) for h in np.linspace(0.0, 1.0, len(points_array))],
+        )
 
         # Clear prior spline nodes.
         for node in self._spline_nodes:
@@ -376,7 +379,7 @@ class CameraPath:
         self._spline_nodes.append(
             self._server.scene.add_spline_catmull_rom(
                 "/render_camera_spline",
-                positions=points_array,
+                points=points_array,
                 color=(220, 220, 220),
                 closed=self.loop,
                 line_width=1.0,
@@ -1130,8 +1133,15 @@ def populate_render_tab(
                 }
 
         # now write the json file
-        json_outfile = datapath / "camera_paths" / f"{render_name_text.value}.json"
-        json_outfile.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            json_outfile = datapath / "camera_paths" / f"{render_name_text.value}.json"
+            json_outfile.parent.mkdir(parents=True, exist_ok=True)
+        except Exception:
+            CONSOLE.print(
+                "[bold yellow]Warning: Failed to write the camera path to the data directory. Saving to the output directory instead."
+            )
+            json_outfile = config_path.parent / "camera_paths" / f"{render_name_text.value}.json"
+            json_outfile.parent.mkdir(parents=True, exist_ok=True)
         with open(json_outfile.absolute(), "w") as outfile:
             json.dump(json_data, outfile)
         # now show the command

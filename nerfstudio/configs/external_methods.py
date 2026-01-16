@@ -93,6 +93,36 @@ To enable LERF, you must install it first by running:
     )
 )
 
+# LiveScene
+external_methods.append(
+    ExternalMethod(
+        """[bold yellow]LiveScene[/bold yellow]
+For more information visit: https://docs.nerf.studio/nerfology/methods/livescene.html
+
+To enable LiveScene, you must install it first by running:
+  [grey]pip install git+https://github.com/Tavish9/livescene[/grey]""",
+        configurations=[
+            ("livescene", "LiveScene with OpenCLIP ViT-B/16, used in paper"),
+        ],
+        pip_package="git+https://github.com/Tavish9/livescene",
+    )
+)
+
+# Feature Splatting
+external_methods.append(
+    ExternalMethod(
+        """[bold yellow]Feature-Splatting[/bold yellow]
+For more information visit: https://docs.nerf.studio/nerfology/methods/feature_splatting.html
+
+To enable Feature Splatting, you must install it first by running:
+  [grey]pip install git+https://github.com/vuer-ai/feature-splatting[/grey]""",
+        configurations=[
+            ("feature-splatting", "Feature Splatting with MaskCLIP ViT-L/14@336px, DINOv2 ViT-S/14, and MobileSAMv2"),
+        ],
+        pip_package="git+https://github.com/vuer-ai/feature-splatting",
+    )
+)
+
 # Tetra-NeRF
 external_methods.append(
     ExternalMethod(
@@ -213,7 +243,7 @@ external_methods.append(
 For more information visit https://docs.nerf.studio/nerfology/methods/zipnerf.html
 
 To enable Zip-NeRF, you must install it first by running:
-  [grey]pip install git+https://github.com/SuLvXiangXin/zipnerf-pytorch#subdirectory=extensions/cuda 
+  [grey]pip install git+https://github.com/SuLvXiangXin/zipnerf-pytorch#subdirectory=extensions/cuda
   and pip install git+https://github.com/SuLvXiangXin/zipnerf-pytorch[/grey]""",
         configurations=[
             ("zipnerf", "A pytorch implementation of 'Zip-NeRF: Anti-Aliased Grid-Based Neural Radiance Fields'")
@@ -265,6 +295,21 @@ To enable NeRFGS, you must install it first by running:
             ("nerfgs", "NeRFGS, used in paper"),
         ],
         pip_package="git+https://github.com/grasp-lyrl/NeRFtoGSandBack.git#subdirectory=nerfgs",
+    )
+)
+
+# Splatfacto-W
+external_methods.append(
+    ExternalMethod(
+        """[bold yellow]Splatfacto-W[/bold yellow]
+For more information visit: https://docs.nerf.studio/nerfology/methods/splatw.html
+
+To enable Splatfacto-W, you must install it first by running:
+  [grey]pip install git+https://github.com/KevinXu02/splatfacto-w"[/grey]""",
+        configurations=[
+            ("splatfacto-w", "Splatfacto in the wild"),
+        ],
+        pip_package="git+https://github.com/KevinXu02/splatfacto-w",
     )
 )
 
