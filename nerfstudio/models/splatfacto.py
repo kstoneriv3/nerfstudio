@@ -88,7 +88,7 @@ class SplatfactoModelConfig(ModelConfig):
     _target: Type = field(default_factory=lambda: SplatfactoModel)
     warmup_length: int = 500
     """period of steps where refinement is turned off"""
-    refine_every: int = 100
+    refine_every: int = 2500
     """period of steps where gaussians are culled and densified"""
     resolution_schedule: int = 3000
     """training starts at 1/d resolution, every n steps this is doubled"""
@@ -128,6 +128,8 @@ class SplatfactoModelConfig(ModelConfig):
     """weight of ssim loss"""
     stop_split_at: int = 15000
     """stop splitting at this step"""
+    peak_mem_estimate_factor: float = 2.0
+    """Multiplier on per-splat parameter memory to estimate peak GPU usage."""
     sh_degree: int = 3
     """maximum degree of spherical harmonics to use"""
     use_scale_regularization: bool = False
@@ -273,7 +275,7 @@ class SplatfactoModel(Model):
                 refine_stop_iter=self.config.stop_split_at,
                 reset_every=self.config.reset_alpha_every * self.config.refine_every,
                 refine_every=self.config.refine_every,
-                pause_refine_after_reset=self.num_train_data + self.config.refine_every,
+                pause_refine_after_reset=0,
                 absgrad=self.config.use_absgrad,
                 revised_opacity=False,
                 verbose=True,
@@ -362,8 +364,39 @@ class SplatfactoModel(Model):
         assert background_color.shape == (3,)
         self.background_color = background_color
 
+    def _estimate_peak_bytes(self, num_points: int) -> Optional[float]:
+        if not torch.cuda.is_available() or self.device.type != "cuda":
+            return None
+        if num_points <= 0 or self.num_points <= 0:
+            return None
+        bytes_per_splat = 0.0
+        for param in self.gauss_params.values():
+            bytes_per_splat += (param.numel() * param.element_size()) / self.num_points
+        return self.config.peak_mem_estimate_factor * bytes_per_splat * num_points
+
+    def _exceeds_peak_memory(self, num_points: int) -> bool:
+        est_bytes = self._estimate_peak_bytes(num_points)
+        if est_bytes is None:
+            return False
+        total_bytes = torch.cuda.get_device_properties(self.device).total_memory
+        return est_bytes > total_bytes
+
+    def _refine_step_due(self, step: int) -> bool:
+        return (
+            step >= self.config.warmup_length
+            and step < self.config.stop_split_at
+            and step % self.config.refine_every == 0
+        )
+
     def step_post_backward(self, step):
         assert step == self.step
+        if self._refine_step_due(step):
+            predicted_points = self.num_points * 2
+            if self._exceeds_peak_memory(predicted_points):
+                CONSOLE.log(
+                    "Skipping refinement: estimated peak GPU memory would be exceeded."
+                )
+                return
         if isinstance(self.strategy, DefaultStrategy):
             self.strategy.step_post_backward(
                 params=self.gauss_params,
